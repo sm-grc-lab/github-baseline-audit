@@ -1,0 +1,114 @@
+# GitHub organisation security baseline.
+#
+# This file is the approved configuration (the "should be"). The tool compares it
+# with the live settings (the "is"). Change it only through a pull request, so
+# every change to the baseline is itself reviewed and recorded.
+#
+# Fields per check:
+#   id        unique, stable ID (never reuse or renumber)
+#   scope     "org" = checked once; "repo" = checked for every public, non-archived repo
+#   endpoint  GitHub REST path; {org} and {repo} are filled in at run time
+#   field     dot path into the JSON response, or "$status" for the HTTP status code
+#   operator  "equals" or "in"
+#   expected  the compliant value
+#   controls  framework requirement IDs this check provides evidence for
+#             (indicative: confirm against the edition you assess)
+
+[meta]
+name = "GitHub organisation security baseline"
+version = "1.0.0"
+owner = "sm-grc-lab"
+
+# ---------------------------------------------------------------- organisation
+
+[[checks]]
+id = "GH-ORG-01"
+title = "GitHub Actions restricted to an allow-list"
+scope = "org"
+endpoint = "orgs/{org}/actions/permissions"
+field = "allowed_actions"
+expected = "selected"
+controls = { iso27001_2022 = ["A.5.21", "A.8.30"], nist_800_53_r5 = ["SR-3", "CM-7(5)"], cis_v8 = ["2.5"] }
+
+[[checks]]
+id = "GH-ORG-02"
+title = "Actions must be pinned to a full-length commit SHA"
+scope = "org"
+endpoint = "orgs/{org}/actions/permissions"
+field = "sha_pinning_required"
+expected = true
+controls = { iso27001_2022 = ["A.5.21", "A.8.30"], nist_800_53_r5 = ["SR-3", "SR-11"], cis_v8 = ["16.4"] }
+
+[[checks]]
+id = "GH-ORG-03"
+title = "Default workflow token is read-only"
+scope = "org"
+endpoint = "orgs/{org}/actions/permissions/workflow"
+field = "default_workflow_permissions"
+expected = "read"
+controls = { iso27001_2022 = ["A.8.2", "A.8.3"], nist_800_53_r5 = ["AC-6"], cis_v8 = ["5.4"] }
+
+[[checks]]
+id = "GH-ORG-04"
+title = "Actions cannot approve pull requests"
+scope = "org"
+endpoint = "orgs/{org}/actions/permissions/workflow"
+field = "can_approve_pull_request_reviews"
+expected = false
+controls = { iso27001_2022 = ["A.5.3", "A.8.32"], nist_800_53_r5 = ["AC-5", "CM-3"], cis_v8 = ["16.1"] }
+
+[[checks]]
+id = "GH-ORG-05"
+title = "Two-factor authentication required for all members"
+scope = "org"
+endpoint = "orgs/{org}"
+field = "two_factor_requirement_enabled"
+expected = true
+controls = { iso27001_2022 = ["A.5.17", "A.8.5"], nist_800_53_r5 = ["IA-2(1)", "IA-2(2)"], cis_v8 = ["6.3", "6.5"] }
+
+# ---------------------------------------------------------------- repositories
+
+[[checks]]
+id = "GH-REPO-01"
+title = "Secret scanning enabled"
+scope = "repo"
+endpoint = "repos/{org}/{repo}"
+field = "security_and_analysis.secret_scanning.status"
+expected = "enabled"
+controls = { iso27001_2022 = ["A.8.12", "A.8.24"], nist_800_53_r5 = ["IA-5(7)"], cis_v8 = ["16.1"] }
+
+[[checks]]
+id = "GH-REPO-02"
+title = "Secret scanning push protection enabled"
+scope = "repo"
+endpoint = "repos/{org}/{repo}"
+field = "security_and_analysis.secret_scanning_push_protection.status"
+expected = "enabled"
+controls = { iso27001_2022 = ["A.8.12", "A.8.24"], nist_800_53_r5 = ["IA-5(7)", "SC-28"], cis_v8 = ["16.1"] }
+
+[[checks]]
+id = "GH-REPO-03"
+title = "Dependabot vulnerability alerts enabled"
+scope = "repo"
+endpoint = "repos/{org}/{repo}/vulnerability-alerts"
+field = "$status"   # 204 = enabled, 404 = disabled
+expected = 204
+controls = { iso27001_2022 = ["A.8.8"], nist_800_53_r5 = ["RA-5", "SI-2"], cis_v8 = ["7.1", "16.4"] }
+
+[[checks]]
+id = "GH-REPO-04"
+title = "Dependabot security updates enabled"
+scope = "repo"
+endpoint = "repos/{org}/{repo}"
+field = "security_and_analysis.dependabot_security_updates.status"
+expected = "enabled"
+controls = { iso27001_2022 = ["A.8.8"], nist_800_53_r5 = ["SI-2"], cis_v8 = ["7.4", "16.4"] }
+
+[[checks]]
+id = "GH-REPO-05"
+title = "CodeQL code scanning (default setup) configured"
+scope = "repo"
+endpoint = "repos/{org}/{repo}/code-scanning/default-setup"
+field = "state"
+expected = "configured"
+controls = { iso27001_2022 = ["A.8.28", "A.8.29"], nist_800_53_r5 = ["SA-11", "RA-5"], cis_v8 = ["16.12"] }

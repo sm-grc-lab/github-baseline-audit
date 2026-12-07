@@ -1,0 +1,44 @@
+[project]
+name = "github-baseline-audit"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "“the”-ironarm", email = "“accounts@stephenjm.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "requests>=2.34.2",
+]
+
+[project.scripts]
+github-baseline-audit = "github_baseline_audit:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9.4",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "zizmor>=1.33.1",
+]
+
+# ---- Tool configuration (appended to the pyproject.toml that `uv init` created) ----
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E/F: errors  I: import order  B: likely bugs  UP: modern syntax  S: security (Bandit rules)
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use plain `assert`, which is the point of tests
+"tests/*" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

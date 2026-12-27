@@ -1,19 +1,25 @@
 # Local gate: runs on every `git commit`, before anything leaves your Mac.
 # Install once per clone:   pre-commit install
 # Run against everything:   pre-commit run --all-files
-# Pin remote hooks to SHAs: pre-commit autoupdate --freeze
+#
+# Python tools (ruff, zizmor) run through `uv run --locked`, so they use exactly
+# the versions pinned in uv.lock: the same versions CI uses. Dependabot updates
+# uv.lock, so local and CI versions can't drift apart.
 repos:
-  # Ruff: Python lint + format. Pinned by `pre-commit autoupdate --freeze`.
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
-    hooks:
-      - id: ruff-check
-        args: [--fix]
-      - id: ruff-format
-
-  # Tools already installed on the Mac via Homebrew (versions in the Environment Record).
   - repo: local
     hooks:
+      - id: ruff-check
+        name: ruff check (uv.lock version)
+        entry: uv run --locked ruff check --fix
+        language: system
+        types: [python]
+
+      - id: ruff-format
+        name: ruff format (uv.lock version)
+        entry: uv run --locked ruff format
+        language: system
+        types: [python]
+
       - id: gitleaks
         name: gitleaks (block secrets)
         entry: gitleaks git --pre-commit --staged --redact --verbose
@@ -27,7 +33,7 @@ repos:
         files: ^\.github/workflows/.*\.ya?ml$
 
       - id: zizmor
-        name: zizmor (workflow security)
-        entry: uv run zizmor
+        name: zizmor (workflow security, uv.lock version)
+        entry: uv run --locked zizmor
         language: system
         files: ^\.github/(workflows/.*\.ya?ml|dependabot\.ya?ml)$
